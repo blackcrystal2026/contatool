@@ -1,0 +1,93 @@
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["multiSchema"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+  schemas  = ["central"]
+}
+
+// --- UBICACIÓN GEOGRÁFICA (Estándar DANE Colombia) ---
+
+model Pais {
+  id            Int            @id @default(autoincrement())
+  nombre        String
+  codigo        String         @unique // Ej: CO
+  departamentos Departamento[]
+
+  @@map("paises")
+  @@schema("central")
+}
+
+model Departamento {
+  id         Int         @id @default(autoincrement())
+  nombre     String
+  codigo     String // Ej: 52 (Nariño)
+  paisId     Int         @map("pais_id")
+  pais       Pais        @relation(fields: [paisId], references: [id])
+  municipios Municipio[]
+
+  @@map("departamentos")
+  @@schema("central")
+}
+
+model Municipio {
+  id             Int          @id @default(autoincrement())
+  nombre         String
+  codigo         String // Ej: 001 (Pasto)
+  departamentoId Int          @map("departamento_id")
+  departamento   Departamento @relation(fields: [departamentoId], references: [id])
+  companias      Compania[]
+  usuarios       Usuario[]
+
+  @@map("municipios")
+  @@schema("central")
+}
+
+// --- NÚCLEO DEL NEGOCIO ---
+
+model Compania {
+  id              String     @id @default(uuid())
+  nit             String     @unique // Identificación Tributaria
+  dv              String? // Dígito de verificación
+  razonSocial     String     @map("razon_social")
+  nombreComercial String?    @map("nombre_comercial")
+  direccion       String?
+  telefono        String?
+  email           String?
+  municipioId     Int?       @map("municipio_id")
+  municipio       Municipio? @relation(fields: [municipioId], references: [id])
+
+  activo    Boolean  @default(true)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  usuarios Usuario[]
+
+  @@map("compania")
+  @@schema("central")
+}
+
+model Usuario {
+  id       String  @id @default(uuid())
+  email    String  @unique
+  password String
+  nombre   String
+  apellido String?
+  rol      String  @default("ADMIN") // Por ahora simple, luego escalamos a RBAC
+
+  companiaId String   @map("compania_id")
+  compania   Compania @relation(fields: [companiaId], references: [id])
+
+  municipioId Int?       @map("municipio_id")
+  municipio   Municipio? @relation(fields: [municipioId], references: [id])
+
+  activo    Boolean  @default(true)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("usuarios")
+  @@schema("central")
+}

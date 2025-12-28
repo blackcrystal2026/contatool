@@ -1,0 +1,31 @@
+services:
+  # Base de datos PostgreSQL
+  db:
+    image: postgres:16-alpine
+    container_name: contatool_db
+    restart: always
+    ports:
+      - "${DB_PORT}:5432"
+    environment:
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: ${DB_NAME}
+    volumes:
+      # Persistencia: Los datos vivirán en un volumen de Docker, no se borrarán al apagar
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - contatool_net
+    healthcheck:
+      # Verificación Senior: Docker sabrá si la DB está realmente lista para recibir conexiones
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+# Definición de volúmenes y redes
+volumes:
+  postgres_data:
+
+networks:
+  contatool_net:
+    driver: bridge
